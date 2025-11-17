@@ -15,6 +15,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavController
+import com.example.alabugachat.auth.AuthViewModel
 import com.example.alabugachat.chat.ChatMessage
 import com.example.alabugachat.chat.ChatViewModel
 
@@ -24,8 +26,14 @@ import kotlinx.coroutines.delay
 @Composable
 fun ChatScreen(
     userId: Long,
+    navController: NavController,
+    authViewModel: AuthViewModel,
     viewModel: ChatViewModel = viewModel()
 ) {
+    val currentUser = authViewModel.currentUser
+    val streamingEnabled = currentUser?.streamingEnabled ?: true
+    val userName = currentUser?.displayName ?: "Пользователь"
+
     val messages = viewModel.messages
     val isLoading = viewModel.isLoading
     val error = viewModel.errorMessage
@@ -45,32 +53,22 @@ fun ChatScreen(
             .padding(8.dp)
     ) {
 
-        Text(
-            text = "Чат пользователя #$userId",
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(8.dp),
-            textAlign = TextAlign.Center
-        )
-
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.End
+                .padding(8.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Потоковый ответ (inline)",
-                style = MaterialTheme.typography.labelMedium
+                text = "Чат: $userName",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f),
+                textAlign = TextAlign.Start
             )
-            Spacer(Modifier.width(8.dp))
-            Switch(
-                checked = typingEffectEnabled,
-                onCheckedChange = { typingEffectEnabled = it },
-                enabled = !isLoading
-            )
+
+            TextButton(onClick = { navController.navigate("settings") }) {
+                Text("⚙") // простая шестерёнка символом
+            }
         }
 
         Divider()
@@ -146,7 +144,7 @@ fun ChatScreen(
                         viewModel.sendMessage(
                             userId = userId,
                             content = text,
-                            stream = typingEffectEnabled    // ← inline True/False
+                            stream = streamingEnabled
                         )
                         inputText = ""
                     }

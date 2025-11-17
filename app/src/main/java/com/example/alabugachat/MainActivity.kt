@@ -76,7 +76,18 @@ fun AppNavHost() {
             )
         ) { backStackEntry ->
             val userId = backStackEntry.arguments?.getLong("userId") ?: -1L
-            ChatScreen(userId = userId)
+            ChatScreen(
+                userId = userId,
+                navController = navController,
+                authViewModel = authViewModel
+            )
+
+        }
+        composable("settings") {
+            SettingsScreen(
+                navController = navController,
+                authViewModel = authViewModel
+            )
         }
     }
 }

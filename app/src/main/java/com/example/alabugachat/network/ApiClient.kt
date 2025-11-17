@@ -33,4 +33,5 @@ object ApiClient {
 
     val authApi: AuthApi = retrofit.create(AuthApi::class.java)
     val chatApi: ChatApi = retrofit.create(ChatApi::class.java)
+    val userApi: UserApi = retrofit.create(UserApi::class.java)
 }

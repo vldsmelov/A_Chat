@@ -10,7 +10,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.alabugachat.network.ApiClient
 import com.example.alabugachat.network.UserResponse
+import com.example.alabugachat.network.UserSettingsUpdateRequest
 import kotlinx.coroutines.launch
 
 private fun extractErrorMessage(e: Throwable, defaultMessage: String): String {
@@ -54,6 +56,9 @@ class AuthViewModel(
     var errorMessage by mutableStateOf<String?>(null)
         private set
 
+    var currentUser by mutableStateOf<UserResponse?>(null)
+        private set
+
     fun register(
         email: String,
         name: String,
@@ -66,6 +71,7 @@ class AuthViewModel(
         viewModelScope.launch {
             try {
                 val user = repository.register(email, name, password)
+                currentUser = user
                 onSuccess(user)
             } catch (e: Exception) {
                 errorMessage = extractErrorMessage(e, "Ошибка регистрации")
@@ -86,6 +92,7 @@ class AuthViewModel(
         viewModelScope.launch {
             try {
                 val user = repository.login(email, password)
+                currentUser = user
                 onSuccess(user)
             } catch (e: Exception) {
                 errorMessage = extractErrorMessage(e, "Ошибка входа")
@@ -94,4 +101,30 @@ class AuthViewModel(
             }
         }
     }
+
+    // обновление настроек
+    fun updateStreamingEnabled(
+        streamingEnabled: Boolean,
+        onDone: (() -> Unit)? = null
+    ) {
+        val user = currentUser ?: return
+        isLoading = true
+        errorMessage = null
+
+        viewModelScope.launch {
+            try {
+                val updated = ApiClient.userApi.updateSettings(
+                    userId = user.id,
+                    body = UserSettingsUpdateRequest(streamingEnabled)
+                )
+                currentUser = updated
+                onDone?.invoke()
+            } catch (e: Exception) {
+                errorMessage = e.message ?: "Ошибка обновления настроек"
+            } finally {
+                isLoading = false
+            }
+        }
+    }
+
 }

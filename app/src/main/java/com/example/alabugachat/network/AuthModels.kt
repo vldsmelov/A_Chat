@@ -16,5 +16,6 @@ data class UserLoginRequest(
 data class UserResponse(
     val id: Long,
     val email: String,
-    @SerializedName("display_name") val displayName: String
+    @SerializedName("display_name") val displayName: String,
+    @SerializedName("streaming_enabled") val streamingEnabled: Boolean
 )
