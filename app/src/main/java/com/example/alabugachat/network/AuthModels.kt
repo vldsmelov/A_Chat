@@ -17,5 +17,6 @@ data class UserResponse(
     val id: Long,
     val email: String,
     @SerializedName("display_name") val displayName: String,
-    @SerializedName("streaming_enabled") val streamingEnabled: Boolean
+    @SerializedName("streaming_enabled") val streamingEnabled: Boolean,
+    @SerializedName("preferred_model") val preferredModel: String?
 )

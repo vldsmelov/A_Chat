@@ -103,8 +103,9 @@ class AuthViewModel(
     }
 
     // обновление настроек
-    fun updateStreamingEnabled(
+    fun updateSettings(
         streamingEnabled: Boolean,
+        preferredModel: String,
         onDone: (() -> Unit)? = null
     ) {
         val user = currentUser ?: return
@@ -115,7 +116,10 @@ class AuthViewModel(
             try {
                 val updated = ApiClient.userApi.updateSettings(
                     userId = user.id,
-                    body = UserSettingsUpdateRequest(streamingEnabled)
+                    body = UserSettingsUpdateRequest(
+                        streamingEnabled = streamingEnabled,
+                        preferredModel = preferredModel
+                    )
                 )
                 currentUser = updated
                 onDone?.invoke()
@@ -126,5 +130,6 @@ class AuthViewModel(
             }
         }
     }
+
 
 }

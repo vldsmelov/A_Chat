@@ -1,5 +1,6 @@
 package com.example.alabugachat
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -8,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.example.alabugachat.auth.AuthViewModel
+import com.example.alabugachat.network.ApiClient
 
 @Composable
 fun SettingsScreen(
@@ -20,6 +22,31 @@ fun SettingsScreen(
 
     var localStreamingEnabled by remember {
         mutableStateOf(currentUser?.streamingEnabled ?: true)
+    }
+
+    var localModel by remember {
+        mutableStateOf(currentUser?.preferredModel ?: "")
+    }
+
+    var availableModels by remember { mutableStateOf<List<String>>(emptyList()) }
+    var modelsError by remember { mutableStateOf<String?>(null) }
+    var modelsLoading by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        modelsLoading = true
+        modelsError = null
+        try {
+            val resp = ApiClient.modelsApi.getModels()
+            availableModels = resp.models
+
+            if (localModel.isBlank() && availableModels.isNotEmpty()) {
+                localModel = availableModels.first()
+            }
+        } catch (e: Exception) {
+            modelsError = e.message ?: "Не удалось загрузить список моделей"
+        } finally {
+            modelsLoading = false
+        }
     }
 
     Column(
@@ -66,20 +93,70 @@ fun SettingsScreen(
             )
         }
 
-        if (error != null) {
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(text = error, color = MaterialTheme.colorScheme.error)
+        Spacer(modifier = Modifier.height(24.dp))
+
+        Text("Модель по умолчанию")
+        Spacer(Modifier.height(8.dp))
+
+        when {
+            modelsLoading -> {
+                CircularProgressIndicator()
+            }
+
+            modelsError != null -> {
+                Text(
+                    text = modelsError!!,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+
+            availableModels.isEmpty() -> {
+                Text(
+                    text = "Нет доступных моделей",
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+
+            else -> {
+                Column {
+                    availableModels.forEach { modelName ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp)
+                        ) {
+                            RadioButton(
+                                selected = (localModel == modelName),
+                                onClick = { localModel = modelName }
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(text = modelName)
+                        }
+                    }
+                }
+            }
         }
+
+
+        if (modelsError != null) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(text = modelsError!!, color = MaterialTheme.colorScheme.error)
+        }
+
 
         Spacer(modifier = Modifier.height(24.dp))
 
         Button(
             onClick = {
-                authViewModel.updateStreamingEnabled(localStreamingEnabled) {
-                    navController.popBackStack() // вернуться в чат после успешного сохранения
+                authViewModel.updateSettings(
+                    streamingEnabled = localStreamingEnabled,
+                    preferredModel = localModel.ifBlank { availableModels.firstOrNull() ?: "" }
+                ) {
+                    navController.popBackStack()
                 }
             },
-            enabled = !isLoading
+            enabled = !isLoading && localModel.isNotBlank()
         ) {
             Text("Сохранить")
         }
